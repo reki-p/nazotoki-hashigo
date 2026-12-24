@@ -1,6 +1,4 @@
-<div class="x">{test} [a] (b)</div>
-  indented `tpl ${x}` 'q'
-line3<!doctype html>
+<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -156,11 +154,7 @@ function sampleEvents(){
   const d=todayStr();
   return [
     {id:crypto.randomUUID(),title:'サンプル：名探偵の最後の事件',date:d,start:'10:00',duration:60,meetBefore:15,venue:'サンプル会場 A',station:'新宿駅',organizer:'サンプル団体',status:'購入済',price:3500,travelAfter:35,members:'れき、友だち',url:'',result:'未参加',memo:'これはサンプルです。編集・削除できます'},
-    {id:crypto.randomUUID(),title:'サンプル：閉ざされた洋館からの脱出',date:d,start:'13:00',duration:60,meetBefore:15,venue:'サンプル会場 B',station:'池袋駅',organizer:'サンプル団体',status:'予約済',price:3300,travelAfter:25,members:'れき、友だち',url:'',result:'未参加',memo:'昼ごはんは移動中に軽く'},
-    {id:crypto.randomUUID(),title:'サンプル：真夜中の列車ミステリー',date:d,start:'16:30',duration:90,meetBefore:20,venue:'サンプル会場 C',station:'秋葉原駅',organizer:'サンプル団体',status:'抽選中',price:4500,travelAfter:0,members:'れき、友だち',url:'',result:'未参加',memo:'抽選結果を要確認'}
-  ];
-}
-function load(){
+    {id:crypto.randomUUID(),title:'サンプル：閉ざされた洋館からの脱出',date:d,start:'13:00',duration:60,meetBefornction load(){
   try{const raw=localStorage.getItem(KEY); if(raw) return JSON.parse(raw);}catch(e){}
   const s=sampleEvents(); localStorage.setItem(KEY,JSON.stringify(s)); return s;
 }
