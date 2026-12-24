@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>謎解きはしご｜公演スケジュール</title>
+<meta name="description" content="謎解き公演のはしご予定を、移動時間と空き時間まで一目で見るためのスケジュールアプリ">
+<style>
+  :root{
+    --bg:#10131d; --panel:#1a1f30; --panel2:#22293f; --text:#f5f1e6; --muted:#aab2c8;
+    --amber:#f2b84b; --teal:#4fd1c5; --red:#ff7a7a; --green:#7ee2a0; --line:#343d59;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:radial-gradient(900px 500px at 20% -10%,#2a3358 0,transparent 60%),var(--bg);color:var(--text)}
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer;border:0;border-radius:999px;padding:.65rem 1rem;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  button.primary{background:var(--amber);color:#201703;font-weight:800;border-color:transparent}
+  button.danger{color:var(--red)}
+  .wrap{max-width:860px;margin:0 auto;padding:20px 16px 96px}
+  header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:8px 0 18px}
+  h1{font-size:clamp(28px,6vw,44px);margin:0;letter-spacing:.02em}
+  h1 span{color:var(--amber)}
+  .sub{color:var(--muted);margin-top:6px;line-height:1.6}
+  .datebar{display:flex;gap:8px;align-items:center;background:rgba(26,31,48,.9);border:1px solid var(--line);border-radius:var(--radius);padding:10px;position:sticky;top:10px;z-index:5;backdrop-filter:blur(10px)}
+  .datebar input{flex:1;min-width:0;background:#0f1322;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:.7rem}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+  .card{background:rgba(26,31,48,.92);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .summary .num{font-size:24px;font-weight:900}
+  .summary .label{color:var(--muted);font-size:12px;margin-top:2px}
+  .timeline{position:relative;margin-top:18px}
+  .timeline:before{content:"";position:absolute;left:63px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--amber),var(--teal));opacity:.55}
+  .event{display:grid;grid-template-columns:52px 24px 1fr;gap:10px;position:relative;margin-bottom:12px}
+  .time{text-align:right;padding-top:16px;font-weight:900;line-height:1.25}
+  .time small{display:block;color:var(--muted);font-weight:600}
+  .dot{width:16px;height:16px;border-radius:50%;background:var(--amber);border:4px solid var(--bg);margin:18px auto 0;z-index:1}
+  .event-card{background:linear-gradient(180deg,rgba(34,41,63,.98),rgba(26,31,48,.98));border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .event-card h2{margin:0 0 6px;font-size:20px;line-height:1.35}
+  .meta{color:var(--muted);line-height:1.7;font-size:14px;word-break:break-word}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .badge{font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;background:#0f1322;border:1px solid var(--line)}
+  .badge.ok{color:var(--green)} .badge.warn{color:var(--amber)} .badge.result{color:var(--teal)}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions a{color:#201703;background:var(--teal);text-decoration:none;font-weight:800;border-radius:999px;padding:.65rem 1rem}
+  .gap{margin:2px 0 14px 86px;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.6;border:1px solid var(--line);background:rgba(15,19,34,.75);color:var(--muted)}
+  .gap strong{color:var(--text)} .gap.tight{border-color:#8a6a24;color:#ffe2a6}.gap.bad{border-color:#8a3434;color:#ffc1c1}.gap.good{border-color:#2d6a45;color:#c9f5d6}
+  .empty{text-align:center;color:var(--muted);padding:44px 18px;border:1px dashed var(--line);border-radius:20px;line-height:1.8}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+  .fab{position:fixed;right:18px;bottom:18px;z-index:10;padding:1rem 1.25rem;font-size:17px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+  dialog{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:22px;width:min(680px,calc(100vw - 24px));max-height:92vh;overflow:auto;padding:0}
+  dialog::backdrop{background:rgba(0,0,0,.65)}
+  form{padding:20px} form h2{margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;color:var(--muted);font-size:13px;font-weight:700}
+  label.full{grid-column:1/-1}
+  input,select,textarea{width:100%;margin-top:6px;background:#0f1322;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:.75rem}
+  textarea{min-height:76px;resize:vertical}
+  .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .notice{display:none;margin:12px 0;padding:12px 14px;border-radius:14px;background:#3a2d10;border:1px solid #8a6a24;line-height:1.6}
+  .notice.show{display:block}
+  footer{color:var(--muted);font-size:13px;line-height:1.7;margin-top:28px}
+  @media(max-width:640px){.summary{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.timeline:before{left:55px}.event{grid-template-columns:44px 22px 1fr;gap:8px}.gap{margin-left:74px}header{display:block}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div>
+      <h1>謎解き<span>はしご</span></h1>
+      <div class="sub">1日に何公演も回る日を、集合・移動・空き時間まで一目で。<br>予定はこの端末に保存されます。共有リンクを作れば、みんなにその日の予定を渡せます。</div>
+    </div>
+  </header>
+
+  <div id="shareNotice" class="notice"></div>
+
+  <section class="datebar" aria-label="日付選択">
+    <button id="prevDay" aria-label="前の日">‹</button>
+    <input id="dateInput" type="date">
+    <button id="nextDay" aria-label="次の日">›</button>
+    <button id="todayBtn">今日</button>
+  </section>
+
+  <section class="summary" aria-label="その日のまとめ">
+    <div class="card"><div class="num" id="sumCount">0公演</div><div class="label">はしご数</div></div>
+    <div class="card"><div class="num" id="sumRange">—</div><div class="label">最初の集合 〜 最後の終了</div></div>
+    <div class="card"><div class="num" id="sumPrice">¥0</div><div class="label">チケット合計</div></div>
+    <div class="card"><div class="num" id="sumBuffer">—</div><div class="label">いちばん短い余裕</div></div>
+  </section>
+
+  <div class="toolbar">
+    <button id="copyBtn">LINE用にコピー</button>
+    <button id="shareBtn">共有リンクを作る</button>
+    <button id="exportBtn">バックアップ保存</button>
+    <button id="importBtn">バックアップ読込</button>
+    <input id="importFile" type="file" accept="application/json" hidden>
+  </div>
+
+  <section id="timeline" class="timeline" aria-live="polite"></section>
+
+  <footer>
+    使い方：右下の「＋ 公演を追加」から登録。公演ごとに「次の会場までの移動」を入れると、間に合うかどうかを自動で判定します。<br>
+    データはブラウザ内（localStorage）にだけ保存され、サーバーには送られません。機種変更前はバックアップ保存がおすすめです。
+  </footer>
+</main>
+
+<button class="fab primary" id="addBtn">＋ 公演を追加</button>
+
+<dialog id="eventDialog">
+  <form id="eventForm" method="dialog">
+    <h2 id="formTitle">公演を追加</h2>
+    <input type="hidden" id="fId">
+    <div class="grid">
+      <label class="full">公演名 *<input id="fTitle" required placeholder="例：ある探偵事務所からの脱出"></label>
+      <label>日付<input id="fDate" type="date" required></label>
+      <label>開始時刻<input id="fStart" type="time" required></label>
+      <label>所要時間（分）<input id="fDuration" type="number" min="1" step="5" value="60"></label>
+      <label>集合は開始の何分前？<input id="fMeetBefore" type="number" min="0" step="5" value="15"></label>
+      <label>会場<input id="fVenue" placeholder="例：リアル脱出ゲーム 原宿店"></label>
+      <label>最寄り駅<input id="fStation" placeholder="例：原宿駅"></label>
+      <label>団体・主催<input id="fOrganizer" placeholder="例：SCRAP"></label>
+      <label>チケット状況
+        <select id="fStatus"><option>購入済</option><option>予約済</option><option>抽選中</option><option>検討中</option><option>キャンセル</option></select>
+      </label>
+      <label>料金（円）<input id="fPrice" type="number" min="0" step="100" placeholder="3500"></label>
+      <label>次の会場までの移動（分）<input id="fTravelAfter" type="number" min="0" step="5" placeholder="30"></label>
+      <label class="full">一緒に行く人<input id="fMembers" placeholder="例：れき、Aさん、Bさん"></label>
+      <label class="full">公式ページURL<input id="fUrl" type="url" placeholder="https://..."></label>
+      <label>結果
+        <select id="fResult"><option>未参加</option><option>成功</option><option>失敗</option><option>あと一歩</option></select>
+      </label>
+      <label>メモ<input id="fMemo" placeholder="例：受付で予約名を言う"></label>
+    </div>
+    <div class="form-actions">
+      <button type="button" id="deleteBtn" class="danger" hidden>削除</button>
+      <button type="button" id="cancelBtn">キャンセル</button>
+      <button type="submit" class="primary">保存する</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const KEY='nazotokiHashigoV1';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const toMin=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return a*60+b};
+const toTime=m=>`${pad(Math.floor(((m%1440)+1440)%1440/60))}:${pad(((m%60)+60)%60)}`;
+const yen=n=>'¥'+Number(n||0).toLocaleString('ja-JP');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let selectedDate=todayStr();
+let events=load();
+
+function sampleEvents(){
+  const d=todayStr();
+  return [
+    {id:crypto.randomUUID(),title:'サンプル：名探偵の最後の事件',date:d,start:'10:00',duration:60,meetBefore:15,venue:'サンプル会場 A',station:'新宿駅',organizer:'サンプル団体',status:'購入済',price:3500,travelAfter:35,members:'れき、友だち',url:'',result:'未参加',memo:'これはサンプルです。編集・削除できます'},
+    {id:crypto.randomUUID(),title:'サンプル：閉ざされた洋館からの脱出',date:d,start:'13:00',duration:60,meetBefore:15,venue:'サンプル会場 B',station:'池袋駅',organizer:'サンプル団体',status:'予約済',price:3300,travelAfter:25,members:'れき、友だち',url:'',result:'未参加',memo:'昼ごはんは移動中に軽く'},
+    {id:crypto.randomUUID(),title:'サンプル：真夜中の列車ミステリー',date:d,start:'16:30',duration:90,meetBefore:20,venue:'サンプル会場 C',station:'秋葉原駅',organizer:'サンプル団体',status:'抽選中',price:4500,travelAfter:0,members:'れき、友だち',url:'',result:'未参加',memo:'抽選結果を要確認'}
+  ];
+}
+function load(){
+  try{const raw=localStorage.getItem(KEY); if(raw) return JSON.parse(raw);}catch(e){}
+  const s=sampleEvents(); localStorage.setItem(KEY,JSON.stringify(s)); return s;
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(events));}
+function dayEvents(){return events.filter(e=>e.date===selectedDate).sort((a,b)=>toMin(a.start)-toMin(b.start));}
+function shiftDate(days){const d=new Date(selectedDate+'T00:00:00');d.setDate(d.getDate()+days);selectedDate=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;render();}
+
+function render(){
+  $('dateInput').value=selectedDate;
+  const list=dayEvents();
+  const active=list.filter(e=>e.status!=='キャンセル');
+  $('sumCount').textContent=`${active.length}公演`;
+  $('sumPrice').textContent=yen(active.reduce((s,e)=>s+Number(e.price||0),0));
+  if(active.length){
+    const first=active[0],last=active[active.length-1];
+    $('sumRange').textContent=`${toTime(toMin(first.start)-Number(first.meetBefore||0))}〜${toTime(toMin(last.start)+Number(last.duration||60))}`;
+  }else $('sumRange').textContent='—';
+
+  let minBuffer=null;
+  for(let i=0;i<active.length-1;i++){
+    const end=toMin(active[i].start)+Number(active[i].duration||60);
+    const meet=toMin(active[i+1].start)-Number(active[i+1].meetBefore||0);
+    const buffer=meet-end-Number(active[i].travelAfter||0);
+    if(minBuffer===null||buffer<minBuffer)minBuffer=buffer;
+  }
+  $('sumBuffer').textContent=minBuffer===null?'—':`${minBuffer}分`;
+  $('sumBuffer').style.color=minBuffer!==null&&minBuffer<0?'var(--red)':minBuffer!==null&&minBuffer<15?'var(--amber)':'var(--text)';
+
+  if(!list.length){
+    $('timeline').innerHTML='<div class="empty">この日の公演はまだありません。<br>右下の「＋ 公演を追加」から、はしご予定を入れてみてください。</div>';
+    return;
+  }
+  let html='';
+  list.forEach((e,i)=>{
+    const start=toMin(e.start),end=start+Number(e.duration||60),meet=start-Number(e.meetBefore||0);
+    html+=`<article class="event">
+      <div class="time">${esc(e.start)}<small>〜${toTime(end)}</small></div><div class="dot"></div>
+      <div class="event-card">
+        <h2>${esc(e.title)}</h2>
+        <div class="meta">
+          集合 ${toTime(meet)}（開始${Number(e.meetBefore||0)}分前）・所要 約${Number(e.duration||60)}分<br>
+          ${e.venue?esc(e.venue):''}${e.station?`（${esc(e.station)}）`:''}${e.organizer?`<br>主催：${esc(e.organizer)}`:''}
+          ${e.members?`<br>メンバー：${esc(e.members)}`:''}
+          ${e.memo?`<br>メモ：${esc(e.memo)}`:''}
+        </div>
+        <div class="badges">
+          <span class="badge ${e.status==='購入済'||e.status==='予約済'?'ok':'warn'}">${esc(e.status||'検討中')}</span>
+          ${e.price?`<span class="badge">${yen(e.price)}</span>`:''}
+          ${e.result&&e.result!=='未参加'?`<span class="badge result">結果：${esc(e.result)}</span>`:''}
+        </div>
+        <div class="actions">
+          ${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">公式ページ</a>`:''}
+          <button data-edit="${esc(e.id)}">編集</button>
+        </div>
+      </div>
+    </article>`;
+    const next=list[i+1];
+    if(next && e.status!=='キャンセル' && next.status!=='キャンセル'){
+      const nextMeet=toMin(next.start)-Number(next.meetBefore||0);
+      const gap=nextMeet-end, travel=Number(e.travelAfter||0), buffer=gap-travel;
+      const cls=buffer<0?'bad':buffer<15?'tight':'good';
+      const msg=buffer<0?`⚠️ 移動時間を引くと ${Math.abs(buffer)}分 足りません。公演か移動手段の見直しが必要です。`
+        :buffer<15?`⚠️ 余裕は ${buffer}分だけ。寄り道なし・早めの移動がおすすめです。`
+        :`✓ 余裕 ${buffer}分。ごはんや休憩を入れられます。`;
+      html+=`<div class="gap ${cls}">↓ 空き <strong>${gap}分</strong>（終了 ${toTime(end)} → 次の集合 ${toTime(nextMeet)}）／ 移動目安 ${travel}分<br>${msg}</div>`;
+    }
+  });
+  $('timeline').innerHTML=html;
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openForm(events.find(e=>e.id===b.dataset.edit)));
+}
+
+function openForm(e){
+  $('formTitle').textContent=e?'公演を編集':'公演を追加';
+  $('fId').value=e?.id||''; $('fTitle').value=e?.title||''; $('fDate').value=e?.date||selectedDate;
+  $('fStart').value=e?.start||'10:00'; $('fDuration').value=e?.duration??60; $('fMeetBefore').value=e?.meetBefore??15;
+  $('fVenue').value=e?.venue||''; $('fStation').value=e?.station||''; $('fOrganizer').value=e?.organizer||'';
+  $('fStatus').value=e?.status||'購入済'; $('fPrice').value=e?.price??''; $('fTravelAfter').value=e?.travelAfter??'';
+  $('fMembers').value=e?.members||''; $('fUrl').value=e?.url||''; $('fResult').value=e?.result||'未参加'; $('fMemo').value=e?.memo||'';
+  $('deleteBtn').hidden=!e;
+  $('eventDialog').showModal();
+}
+$('addBtn').onclick=()=>openForm(null);
+$('cancelBtn').onclick=()=>$('eventDialog').close();
+$('deleteBtn').onclick=()=>{if(confirm('この公演を削除しますか？')){events=events.filter(e=>e.id!==$('fId').value);save();$('eventDialog').close();render();}};
+$('eventForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const data={id:$('fId').value||crypto.randomUUID(),title:$('fTitle').value.trim(),date:$('fDate').value,start:$('fStart').value,
+    duration:Number($('fDuration').value||60),meetBefore:Number($('fMeetBefore').value||0),venue:$('fVenue').value.trim(),
+    station:$('fStation').value.trim(),organizer:$('fOrganizer').value.trim(),status:$('fStatus').value,
+    price:Number($('fPrice').value||0),travelAfter:Number($('fTravelAfter').value||0),members:$('fMembers').value.trim(),
+    url:$('fUrl').value.trim(),result:$('fResult').value,memo:$('fMemo').value.trim()};
+  const idx=events.findIndex(e=>e.id===data.id);
+  if(idx>=0)events[idx]=data;else events.push(data);
+  selectedDate=data.date;save();$('eventDialog').close();render();
+});
+$('dateInput').onchange=e=>{selectedDate=e.target.value;render();};
+$('prevDay').onclick=()=>shiftDate(-1); $('nextDay').onclick=()=>shiftDate(1);
+$('todayBtn').onclick=()=>{selectedDate=todayStr();render();};
+
+function dayText(){
+  const list=dayEvents(); const d=new Date(selectedDate+'T00:00:00');
+  const head=`【謎解きはしご】${d.getMonth()+1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}） ${list.length}公演`;
+  const lines=list.map(e=>{
+    const end=toTime(toMin(e.start)+Number(e.duration||60));
+    const meet=toTime(toMin(e.start)-Number(e.meetBefore||0));
+    return `${e.start}〜${end} ${e.title}\n　集合 ${meet}／${e.venue||''}${e.station?`（${e.station}）`:''}／${e.status}${e.price?`／${yen(e.price)}`:''}${e.members?`\n　メンバー：${e.members}`:''}${e.url?`\n　${e.url}`:''}`;
+  });
+  return [head,...lines].join('\n\n');
+}
+async function copyText(text,msg){
+  try{await navigator.clipboard.writeText(text);alert(msg);}
+  catch(e){prompt('コピーしてください',text);}
+}
+$('copyBtn').onclick=()=>copyText(dayText(),'LINE用テキストをコピーしました');
+$('shareBtn').onclick=()=>{
+  const payload=btoa(unescape(encodeURIComponent(JSON.stringify(dayEvents()))));
+  const url=`${location.origin}${location.pathname}#share=${payload}`;
+  copyText(url,'共有リンクをコピーしました。開いた人は、その日の予定を取り込めます');
+};
+$('exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify(events,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nazotoki-hashigo-backup.json';a.click();URL.revokeObjectURL(a.href);
+};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+  const file=e.target.files[0]; if(!file)return;
+  try{const data=JSON.parse(await file.text()); if(!Array.isArray(data))throw new Error('形式が違います');
+    if(confirm('今の予定をバックアップの内容で置き換えますか？')){events=data;save();render();}
+  }catch(err){alert('読み込めませんでした：'+err.message);}
+};
+
+(function initShare(){
+  if(location.hash.startsWith('#share=')){
+    try{
+      const shared=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(7)))));
+      if(Array.isArray(shared)&&shared.length){
+        selectedDate=shared[0].date||selectedDate;
+        const notice=$('shareNotice');
+        notice.innerHTML=`共有された予定が ${shared.length}件 あります。 <button id="importShare" class="primary">この端末に取り込む</button>`;
+        notice.classList.add('show');
+        $('importShare').onclick=()=>{
+          const ids=new Set(events.map(e=>e.id));
+          shared.forEach(e=>{if(!ids.has(e.id))events.push(e);});
+          save();notice.classList.remove('show');history.replaceState(null,'',location.pathname);render();alert('取り込みました');
+        };
+      }
+    }catch(e){console.warn(e);}
+  }
+  render();
+})();
+</script>
+</body>
+</html>
