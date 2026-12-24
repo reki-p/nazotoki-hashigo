@@ -117,6 +117,9 @@
       <label>集合は開始の何分前？<input id="fMeetBefore" type="number" min="0" step="5" value="15"></label>
       <label>会場<input id="fVenue" placeholder="例：リアル脱出ゲーム 原宿店"></label>
       <label>最寄り駅<input id="fStation" placeholder="例：原宿駅"></label>
+      <label class="full">会場住所<input id="fAddress" placeholder="例：東京都渋谷区神宮前1-1-1（ESCAPE.IDの会場アクセスから）"></label>
+      <label>駅からのアクセス<input id="fAccess" placeholder="例：原宿駅から徒歩5分"></label>
+      <label>次の会場への乗り換え<input id="fRouteAfter" placeholder="例：原宿駅→山手線→池袋駅（乗換なし）"></label>
       <label>団体・主催<input id="fOrganizer" placeholder="例：SCRAP"></label>
       <label>チケット状況
         <select id="fStatus"><option>購入済</option><option>予約済</option><option>抽選中</option><option>検討中</option><option>キャンセル</option></select>
@@ -153,9 +156,9 @@ let events=load();
 function sampleEvents(){
   const d=todayStr();
   return [
-    {id:crypto.randomUUID(),title:'サンプル：名探偵の最後の事件',date:d,start:'10:00',duration:60,meetBefore:15,venue:'サンプル会場 A',station:'新宿駅',organizer:'サンプル団体',status:'購入済',price:3500,travelAfter:35,members:'れき、友だち',url:'',result:'未参加',memo:'これはサンプルです。編集・削除できます'},
-    {id:crypto.randomUUID(),title:'サンプル：閉ざされた洋館からの脱出',date:d,start:'13:00',duration:60,meetBefore:15,venue:'サンプル会場 B',station:'池袋駅',organizer:'サンプル団体',status:'予約済',price:3300,travelAfter:25,members:'れき、友だち',url:'',result:'未参加',memo:'昼ごはんは移動中に軽く'},
-    {id:crypto.randomUUID(),title:'サンプル：真夜中の列車ミステリー',date:d,start:'16:30',duration:90,meetBefore:20,venue:'サンプル会場 C',station:'秋葉原駅',organizer:'サンプル団体',status:'抽選中',price:4500,travelAfter:0,members:'れき、友だち',url:'',result:'未参加',memo:'抽選結果を要確認'}
+    {id:crypto.randomUUID(),title:'サンプル：名探偵の最後の事件',date:d,start:'10:00',duration:60,meetBefore:15,venue:'サンプル会場 A',station:'新宿駅',organizer:'サンプル団体',status:'購入済',price:3500,travelAfter:35,members:'れき、友だち',url:'',result:'未参加',memo:'これはサンプルです。編集・削除できます',address:'',access:'新宿駅から徒歩5分',routeAfter:'新宿駅 → JR山手線（外回り）→ 池袋駅、乗換なし・約8分'},
+    {id:crypto.randomUUID(),title:'サンプル：閉ざされた洋館からの脱出',date:d,start:'13:00',duration:60,meetBefore:15,venue:'サンプル会場 B',station:'池袋駅',organizer:'サンプル団体',status:'予約済',price:3300,travelAfter:25,members:'れき、友だち',url:'',result:'未参加',memo:'昼ごはんは移動中に軽く',address:'',access:'池袋駅から徒歩3分',routeAfter:'池袋駅 → JR山手線 → 秋葉原駅、乗換なし・約25分'},
+    {id:crypto.randomUUID(),title:'サンプル：真夜中の列車ミステリー',date:d,start:'16:30',duration:90,meetBefore:20,venue:'サンプル会場 C',station:'秋葉原駅',organizer:'サンプル団体',status:'抽選中',price:4500,travelAfter:0,members:'れき、友だち',url:'',result:'未参加',memo:'抽選結果を要確認',address:'',access:'秋葉原駅から徒歩4分',routeAfter:''}
   ];
 }
 function load(){
@@ -200,7 +203,7 @@ function render(){
         <h2>${esc(e.title)}</h2>
         <div class="meta">
           集合 ${toTime(meet)}（開始${Number(e.meetBefore||0)}分前）・所要 約${Number(e.duration||60)}分<br>
-          ${e.venue?esc(e.venue):''}${e.station?`（${esc(e.station)}）`:''}${e.organizer?`<br>主催：${esc(e.organizer)}`:''}
+          ${e.venue?esc(e.venue):''}${e.station?`（${esc(e.station)}）`:''}${e.access?`<br>アクセス：${esc(e.access)}`:''}${e.address?`<br>${esc(e.address)}`:''}${e.organizer?`<br>主催：${esc(e.organizer)}`:''}
           ${e.members?`<br>メンバー：${esc(e.members)}`:''}
           ${e.memo?`<br>メモ：${esc(e.memo)}`:''}
         </div>
@@ -223,7 +226,14 @@ function render(){
       const msg=buffer<0?`⚠️ 移動時間を引くと ${Math.abs(buffer)}分 足りません。公演か移動手段の見直しが必要です。`
         :buffer<15?`⚠️ 余裕は ${buffer}分だけ。寄り道なし・早めの移動がおすすめです。`
         :`✓ 余裕 ${buffer}分。ごはんや休憩を入れられます。`;
-      html+=`<div class="gap ${cls}">↓ 空き <strong>${gap}分</strong>（終了 ${toTime(end)} → 次の集合 ${toTime(nextMeet)}）／ 移動目安 ${travel}分<br>${msg}</div>`;
+      const sameVenue=(e.venue&&next.venue&&e.venue===next.venue)||(e.station&&next.station&&e.station===next.station&&!e.routeAfter);
+      const origin=encodeURIComponent(e.address||e.venue||e.station||'');
+      const dest=encodeURIComponent(next.address||next.venue||next.station||'');
+      const mapsUrl=`https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=transit`;
+      const transferHtml=sameVenue
+        ? `<br>🚶 同じ会場／最寄り駅なので電車移動なし`
+        : `<br>🚃 移動：${esc(e.station||e.venue||'出発')} → ${esc(next.station||next.venue||'到着')}${e.routeAfter?`<br>乗り換え：${esc(e.routeAfter)}`:'<br>乗り換え：未登録（編集で路線・乗換駅を入れられます）'}${origin&&dest?`<br><a href="${mapsUrl}" target="_blank" rel="noopener" style="color:var(--teal);font-weight:800">乗り換えを調べる（Googleマップ）</a>`:''}`;
+      html+=`<div class="gap ${cls}">↓ 空き <strong>${gap}分</strong>（終了 ${toTime(end)} → 次の集合 ${toTime(nextMeet)}）／ 移動目安 ${travel}分<br>${msg}${transferHtml}</div>`;
     }
   });
   $('timeline').innerHTML=html;
@@ -234,7 +244,7 @@ function openForm(e){
   $('formTitle').textContent=e?'公演を編集':'公演を追加';
   $('fId').value=e?.id||''; $('fTitle').value=e?.title||''; $('fDate').value=e?.date||selectedDate;
   $('fStart').value=e?.start||'10:00'; $('fDuration').value=e?.duration??60; $('fMeetBefore').value=e?.meetBefore??15;
-  $('fVenue').value=e?.venue||''; $('fStation').value=e?.station||''; $('fOrganizer').value=e?.organizer||'';
+  $('fVenue').value=e?.venue||''; $('fStation').value=e?.station||''; $('fAddress').value=e?.address||''; $('fAccess').value=e?.access||''; $('fRouteAfter').value=e?.routeAfter||''; $('fOrganizer').value=e?.organizer||'';
   $('fStatus').value=e?.status||'購入済'; $('fPrice').value=e?.price??''; $('fTravelAfter').value=e?.travelAfter??'';
   $('fMembers').value=e?.members||''; $('fUrl').value=e?.url||''; $('fResult').value=e?.result||'未参加'; $('fMemo').value=e?.memo||'';
   $('deleteBtn').hidden=!e;
@@ -247,7 +257,7 @@ $('eventForm').addEventListener('submit',ev=>{
   ev.preventDefault();
   const data={id:$('fId').value||crypto.randomUUID(),title:$('fTitle').value.trim(),date:$('fDate').value,start:$('fStart').value,
     duration:Number($('fDuration').value||60),meetBefore:Number($('fMeetBefore').value||0),venue:$('fVenue').value.trim(),
-    station:$('fStation').value.trim(),organizer:$('fOrganizer').value.trim(),status:$('fStatus').value,
+    station:$('fStation').value.trim(),address:$('fAddress').value.trim(),access:$('fAccess').value.trim(),routeAfter:$('fRouteAfter').value.trim(),organizer:$('fOrganizer').value.trim(),status:$('fStatus').value,
     price:Number($('fPrice').value||0),travelAfter:Number($('fTravelAfter').value||0),members:$('fMembers').value.trim(),
     url:$('fUrl').value.trim(),result:$('fResult').value,memo:$('fMemo').value.trim()};
   const idx=events.findIndex(e=>e.id===data.id);
@@ -264,7 +274,7 @@ function dayText(){
   const lines=list.map(e=>{
     const end=toTime(toMin(e.start)+Number(e.duration||60));
     const meet=toTime(toMin(e.start)-Number(e.meetBefore||0));
-    return `${e.start}〜${end} ${e.title}\n　集合 ${meet}／${e.venue||''}${e.station?`（${e.station}）`:''}／${e.status}${e.price?`／${yen(e.price)}`:''}${e.members?`\n　メンバー：${e.members}`:''}${e.url?`\n　${e.url}`:''}`;
+    return `${e.start}〜${end} ${e.title}\n　集合 ${meet}／${e.venue||''}${e.station?`（${e.station}）`:''}／${e.status}${e.price?`／${yen(e.price)}`:''}${e.members?`\n　メンバー：${e.members}`:''}${e.routeAfter?`\n　🚃 次へ：${e.routeAfter}`:''}${e.url?`\n　${e.url}`:''}`;
   });
   return [head,...lines].join('\n\n');
 }
@@ -300,6 +310,7 @@ $('importFile').onchange=async e=>{
         notice.innerHTML=`共有された予定が ${shared.length}件 あります。 <button id="importShare" class="primary">この端末に取り込む</button>`;
         notice.classList.add('show');
         $('importShare').onclick=()=>{
+          events=events.filter(e=>!String(e.title||'').startsWith('サンプル：'));
           const ids=new Set(events.map(e=>e.id));
           shared.forEach(e=>{if(!ids.has(e.id))events.push(e);});
           save();notice.classList.remove('show');history.replaceState(null,'',location.pathname);render();alert('取り込みました');
