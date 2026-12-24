@@ -23,7 +23,7 @@
   h1 span{color:var(--amber)}
   .sub{color:var(--muted);margin-top:6px;line-height:1.6}
   .datebar{display:flex;gap:8px;align-items:center;background:rgba(26,31,48,.9);border:1px solid var(--line);border-radius:var(--radius);padding:10px;position:sticky;top:10px;z-index:5;backdrop-filter:blur(10px)}
-  .datebar input{flex:1;min-width:0;background:#0f1322;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:.7rem}
+  .datebar select{flex:1;min-width:0;background:#0f1322;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:.7rem;margin-top:0}
   .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
   .card{background:rgba(26,31,48,.92);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
   .summary .num{font-size:24px;font-weight:900}
@@ -74,10 +74,10 @@
   <div id="shareNotice" class="notice"></div>
 
   <section class="datebar" aria-label="日付選択">
-    <button id="prevDay" aria-label="前の日">‹</button>
-    <input id="dateInput" type="date">
-    <button id="nextDay" aria-label="次の日">›</button>
-    <button id="todayBtn">今日</button>
+    <button id="prevDay" aria-label="前の予定日">‹</button>
+    <select id="dateInput" aria-label="予定がある日"></select>
+    <button id="nextDay" aria-label="次の予定日">›</button>
+    <button id="todayBtn">直近の予定</button>
   </section>
 
   <section class="summary" aria-label="その日のまとめ">
@@ -150,8 +150,8 @@ const toMin=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return a*60+b
 const toTime=m=>`${pad(Math.floor(((m%1440)+1440)%1440/60))}:${pad(((m%60)+60)%60)}`;
 const yen=n=>'¥'+Number(n||0).toLocaleString('ja-JP');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let selectedDate=todayStr();
 let events=load();
+let selectedDate=todayStr();
 
 function sampleEvents(){
   const d=todayStr();
@@ -167,10 +167,18 @@ function load(){
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(events));}
 function dayEvents(){return events.filter(e=>e.date===selectedDate).sort((a,b)=>toMin(a.start)-toMin(b.start));}
-function shiftDate(days){const d=new Date(selectedDate+'T00:00:00');d.setDate(d.getDate()+days);selectedDate=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;render();}
+function eventDates(){return [...new Set(events.map(e=>e.date).filter(Boolean))].sort();}
+function nearestEventDate(){const dates=eventDates();if(!dates.length)return todayStr();return dates.find(d=>d>=todayStr())||dates[dates.length-1];}
+function dateLabel(d){const dt=new Date(d+'T00:00:00');const w=['日','月','火','水','木','金','土'][dt.getDay()];const n=events.filter(e=>e.date===d).length;return `${dt.getFullYear()}/${dt.getMonth()+1}/${dt.getDate()}（${w}）・${n}公演`;}
+function shiftDate(dir){const dates=eventDates();if(!dates.length)return;const i=dates.indexOf(selectedDate);const next=dates[Math.min(dates.length-1,Math.max(0,(i<0?0:i)+dir))];if(next){selectedDate=next;render();}}
 
 function render(){
+  const dates=eventDates();
+  if(dates.length&&!dates.includes(selectedDate))selectedDate=nearestEventDate();
+  $('dateInput').innerHTML=dates.length?dates.map(d=>`<option value="${d}">${dateLabel(d)}</option>`).join(''):'<option value="">予定がある日はありません</option>';
   $('dateInput').value=selectedDate;
+  $('prevDay').disabled=!dates.length||dates.indexOf(selectedDate)<=0;
+  $('nextDay').disabled=!dates.length||dates.indexOf(selectedDate)>=dates.length-1;
   const list=dayEvents();
   const active=list.filter(e=>e.status!=='キャンセル');
   $('sumCount').textContent=`${active.length}公演`;
@@ -266,7 +274,7 @@ $('eventForm').addEventListener('submit',ev=>{
 });
 $('dateInput').onchange=e=>{selectedDate=e.target.value;render();};
 $('prevDay').onclick=()=>shiftDate(-1); $('nextDay').onclick=()=>shiftDate(1);
-$('todayBtn').onclick=()=>{selectedDate=todayStr();render();};
+$('todayBtn').onclick=()=>{selectedDate=nearestEventDate();render();};
 
 function dayText(){
   const list=dayEvents(); const d=new Date(selectedDate+'T00:00:00');
@@ -313,11 +321,12 @@ $('importFile').onchange=async e=>{
           events=events.filter(e=>!String(e.title||'').startsWith('サンプル：'));
           const ids=new Set(events.map(e=>e.id));
           shared.forEach(e=>{if(!ids.has(e.id))events.push(e);});
-          save();notice.classList.remove('show');history.replaceState(null,'',location.pathname);render();alert('取り込みました');
+          save();selectedDate=shared[0].date||selectedDate;notice.classList.remove('show');history.replaceState(null,'',location.pathname);render();alert('取り込みました');
         };
       }
     }catch(e){console.warn(e);}
   }
+  if(!location.hash.startsWith('#share='))selectedDate=nearestEventDate();
   render();
 })();
 </script>
